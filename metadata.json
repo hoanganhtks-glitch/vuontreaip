@@ -1,0 +1,6 @@
+{
+  "name": "Vườn Trẻ AIP — Trường Mầm Non Cổ Tích",
+  "description": "Website tham quan tương tác 2D phong cách Ghibli của Trường Mầm non Vườn Trẻ AIP (vuontreaip.edu.vn) với 8 phân khu chức năng, chuyển đổi thời gian trong ngày và sổ lưu bút trực tuyến.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

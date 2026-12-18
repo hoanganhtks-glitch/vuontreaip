@@ -1,0 +1,220 @@
+{
+  "entities": {
+    "GuestbookEntry": {
+      "title": "GuestbookEntry",
+      "description": "Public visitor guestbook note left by parents, alumni, or guests touring Vườn Trẻ AIP.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the author."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name of the visitor."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 400,
+          "description": "Guestbook message left for the school."
+        },
+        "favoriteSpot": {
+          "type": "string",
+          "enum": [
+            "cong-truong",
+            "lop-vung",
+            "lop-nang",
+            "lop-thanh",
+            "lop-ngoai-troi",
+            "bep-an",
+            "van-phong",
+            "san-choi",
+            "trung-bay"
+          ],
+          "description": "Favorite campus stop chosen by the visitor."
+        },
+        "visitTime": {
+          "type": "string",
+          "enum": ["morning", "sunset", "night"],
+          "description": "Time of day mode active when the note was written."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of entry creation."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "message",
+        "favoriteSpot",
+        "visitTime",
+        "createdAt"
+      ]
+    },
+    "NewsPost": {
+      "title": "NewsPost",
+      "description": "School noticeboard article displayed at the Gate, attributed to facebook.com/vuontreaip.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who posted the news update."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120,
+          "description": "Headline of the school news item."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600,
+          "description": "Summary or excerpt from the Facebook post."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["hoat-dong", "tuyen-sinh", "phu-huynh", "su-kien"],
+          "description": "Noticeboard category."
+        },
+        "facebookUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 300,
+          "pattern": "^https://(www\\.|m\\.)?facebook\\.com/.*",
+          "description": "Direct link to the original post on facebook.com/vuontreaip."
+        },
+        "publishedLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Human-readable publication date label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        }
+      },
+      "required": [
+        "authorId",
+        "title",
+        "summary",
+        "category",
+        "facebookUrl",
+        "publishedLabel",
+        "createdAt"
+      ]
+    },
+    "ConsultationRequest": {
+      "title": "ConsultationRequest",
+      "description": "Private admissions consultation and school tour booking submitted by parents at the Admissions Office.",
+      "type": "object",
+      "properties": {
+        "submittedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the parent submitting the inquiry."
+        },
+        "parentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Parent full name (PII)."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s().]{8,20}$",
+          "description": "Parent contact phone number (PII)."
+        },
+        "childAgeMonths": {
+          "type": "integer",
+          "description": "Child age in months (6 to 84)."
+        },
+        "recommendedClass": {
+          "type": "string",
+          "enum": ["lop-vung", "lop-nang", "lop-thanh"],
+          "description": "Selected or suggested class track."
+        },
+        "preferredSlot": {
+          "type": "string",
+          "enum": ["sang-trong-tuan", "chieu-trong-tuan", "sang-thu-bay"],
+          "description": "Preferred visit time slot."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Additional note or questions from parent."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "contacted", "scheduled", "completed"],
+          "description": "Inquiry lifecycle status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of submission."
+        }
+      },
+      "required": [
+        "submittedBy",
+        "parentName",
+        "phone",
+        "childAgeMonths",
+        "recommendedClass",
+        "preferredSlot",
+        "note",
+        "status",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted administrator lookup document.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role marker."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/guestbook_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/GuestbookEntry" },
+      "description": "Public community guestbook messages."
+    },
+    "/news_posts/{postId}": {
+      "schema": { "$ref": "#/entities/NewsPost" },
+      "description": "Gate noticeboard blog updates sourced from Facebook."
+    },
+    "/consultation_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/ConsultationRequest" },
+      "description": "Private parent tour & admissions consultation requests."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Read-only admin registry checked by Firestore rules."
+    }
+  }
+}

@@ -1,0 +1,143 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'hoanganh.tks@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidZoneId(zoneId) {
+      return zoneId in [
+        'cong-truong',
+        'lop-vung',
+        'lop-nang',
+        'lop-thanh',
+        'lop-ngoai-troi',
+        'bep-an',
+        'van-phong',
+        'san-choi',
+        'trung-bay'
+      ];
+    }
+
+    function isValidGuestbookEntry(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'message', 'favoriteSpot', 'visitTime', 'createdAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'message', 'favoriteSpot', 'visitTime', 'createdAt'])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 400
+        && data.favoriteSpot is string && isValidZoneId(data.favoriteSpot)
+        && data.visitTime is string && data.visitTime in ['morning', 'sunset', 'night']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNewsPost(data) {
+      return data.keys().hasAll(['authorId', 'title', 'summary', 'category', 'facebookUrl', 'publishedLabel', 'createdAt'])
+        && data.keys().hasOnly(['authorId', 'title', 'summary', 'category', 'facebookUrl', 'publishedLabel', 'createdAt'])
+        && isValidId(data.authorId)
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 120
+        && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 600
+        && data.category is string && data.category in ['hoat-dong', 'tuyen-sinh', 'phu-huynh', 'su-kien']
+        && data.facebookUrl is string && data.facebookUrl.size() >= 10 && data.facebookUrl.size() <= 300
+        && data.facebookUrl.matches('^https://(www\\.|m\\.)?facebook\\.com/.*')
+        && data.publishedLabel is string && data.publishedLabel.size() >= 2 && data.publishedLabel.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidConsultationRequest(data) {
+      return data.keys().hasAll(['submittedBy', 'parentName', 'phone', 'childAgeMonths', 'recommendedClass', 'preferredSlot', 'note', 'status', 'createdAt'])
+        && data.keys().hasOnly(['submittedBy', 'parentName', 'phone', 'childAgeMonths', 'recommendedClass', 'preferredSlot', 'note', 'status', 'createdAt'])
+        && isValidId(data.submittedBy)
+        && data.parentName is string && data.parentName.size() >= 2 && data.parentName.size() <= 80
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20
+        && data.phone.matches('^[0-9+\\-\\s().]{8,20}$')
+        && data.childAgeMonths is int && data.childAgeMonths >= 6 && data.childAgeMonths <= 84
+        && data.recommendedClass is string && data.recommendedClass in ['lop-vung', 'lop-nang', 'lop-thanh']
+        && data.preferredSlot is string && data.preferredSlot in ['sang-trong-tuan', 'chieu-trong-tuan', 'sang-thu-bay']
+        && data.note is string && data.note.size() <= 400
+        && data.status is string && data.status in ['new', 'contacted', 'scheduled', 'completed']
+        && data.createdAt is timestamp;
+    }
+
+    match /admins/{uid} {
+      allow get: if isVerifiedEmail() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /guestbook_entries/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if request.query.limit <= 50;
+      allow create: if isVerifiedEmail()
+        && isValidId(entryId)
+        && isValidGuestbookEntry(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedEmail()
+        && isValidId(entryId)
+        && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    match /news_posts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if request.query.limit <= 30;
+      allow create: if isAdmin()
+        && isValidId(postId)
+        && isValidNewsPost(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(postId);
+    }
+
+    match /consultation_requests/{requestId} {
+      allow get: if isVerifiedEmail()
+        && isValidId(requestId)
+        && (existing().submittedBy == request.auth.uid || isAdmin());
+      allow list: if isVerifiedEmail()
+        && (resource.data.submittedBy == request.auth.uid || isAdmin());
+      allow create: if isVerifiedEmail()
+        && isValidId(requestId)
+        && isValidConsultationRequest(incoming())
+        && incoming().submittedBy == request.auth.uid
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedEmail()
+        && isValidId(requestId)
+        && isValidConsultationRequest(incoming())
+        && isAdmin()
+        && existing().status != 'completed'
+        && incoming().submittedBy == existing().submittedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+  }
+}
